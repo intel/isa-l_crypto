@@ -105,8 +105,8 @@ struct isal_mh_sha1_ctx {
         uint8_t partial_block_buffer[ISAL_MH_SHA1_BLOCK_SIZE * 2];
         //!<  Padding the tail of input data for SHA1
         uint8_t mh_sha1_interim_digests[sizeof(uint32_t) * ISAL_SHA1_DIGEST_WORDS * ISAL_HASH_SEGS];
-        //!<  Storing the SHA1 interim digests of  all 16 segments. Each time, it will be copied to
-        //!<  stack for 64-byte alignment purpose.
+        //!<  Stores the SHA1 interim digests for all 16 segments. The buffer may be unaligned.
+        //!<  x86 SIMD implementations copy the digests to aligned stack storage.
         uint8_t frame_buffer[ISAL_MH_SHA1_BLOCK_SIZE + ISAL_AVX512_ALIGNED];
         //!<  Re-structure sha1 block data from different segments to fit big endian. Use
         //!<  ISAL_AVX512_ALIGNED for 64-byte alignment purpose.
