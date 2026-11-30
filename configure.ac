@@ -321,6 +321,11 @@ fi
 # Check for header files
 AC_CHECK_HEADERS([limits.h stdint.h stdlib.h string.h])
 
+# Check if OpenSSL provides SM3 (some distributions build OpenSSL with no-sm3)
+AC_CHECK_DECL([EVP_sm3], [have_openssl_sm3=yes], [have_openssl_sm3=no],
+	      [[#include <openssl/evp.h>]])
+AM_CONDITIONAL([HAVE_OPENSSL_SM3], [test x"$have_openssl_sm3" = x"yes"])
+
 # Checks for typedefs, structures, and compiler characteristics.
 AC_C_INLINE
 AC_TYPE_SIZE_T

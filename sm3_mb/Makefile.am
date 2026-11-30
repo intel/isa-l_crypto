@@ -90,14 +90,20 @@ other_src +=	include/datastruct.asm \
 check_tests  +=	sm3_mb/sm3_ref_test \
 		sm3_mb/sm3_mb_param_test
 
-unit_tests   +=	sm3_mb/sm3_mb_rand_ssl_test \
+# Tests using OpenSSL SM3 as reference. Only built when OpenSSL provides SM3
+# (sm3_mb_ossl_unit_tests/sm3_mb_ossl_perf_tests are set by the top-level makefile)
+sm3_mb_ossl_unit_tests_all = sm3_mb/sm3_mb_rand_ssl_test \
 		sm3_mb/sm3_mb_rand_test \
 		sm3_mb/sm3_mb_rand_update_test \
-		sm3_mb/sm3_mb_flush_test \
+		sm3_mb/sm3_mb_flush_test
+
+sm3_mb_ossl_perf_tests_all = sm3_mb/sm3_mb_vs_ossl_perf \
+		sm3_mb/sm3_mb_vs_ossl_shortage_perf
+
+unit_tests   +=	$(sm3_mb_ossl_unit_tests) \
 		sm3_mb/sm3_mb_test
 
-perf_tests   += sm3_mb/sm3_mb_vs_ossl_perf \
-		sm3_mb/sm3_mb_vs_ossl_shortage_perf
+perf_tests   += $(sm3_mb_ossl_perf_tests)
 
 sm3_mb_rand_ssl_test: LDLIBS += -lcrypto
 sm3_mb_sm3_mb_rand_ssl_test_LDFLAGS = -lcrypto

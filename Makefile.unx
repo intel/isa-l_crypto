@@ -49,6 +49,20 @@ endif
 default: lib
 include $(foreach unit,$(units), $(unit)/Makefile.am)
 
+# Check if OpenSSL provides SM3 (some distributions build OpenSSL with no-sm3).
+# The check is evaluated on first use, once make.inc has set CC and CFLAGS.
+# Always include the SM3 OpenSSL tests when generating the nmake file.
+ifneq ($(filter Makefile.nmake tst.nmake test_nmake_file,$(MAKECMDGOALS)),)
+  have_openssl_sm3 := yes
+else
+  have_openssl_sm3 = $(eval have_openssl_sm3 := $(shell \
+	printf '\043include <openssl/evp.h>\nconst EVP_MD *sm3_md(void) { return EVP_sm3(); }\n' | \
+	$(CC) $(CFLAGS) -Werror=implicit-function-declaration -x c -c - -o /dev/null > /dev/null 2>&1 && \
+	echo yes))$(have_openssl_sm3)
+endif
+sm3_mb_ossl_unit_tests = $(if $(filter yes,$(have_openssl_sm3)),$(sm3_mb_ossl_unit_tests_all))
+sm3_mb_ossl_perf_tests = $(if $(filter yes,$(have_openssl_sm3)),$(sm3_mb_ossl_perf_tests_all))
+
 # Override individual lib names to make one inclusive library.
 lib_name := bin/isa-l_crypto.a
 

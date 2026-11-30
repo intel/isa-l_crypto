@@ -50,6 +50,11 @@ include aes/Makefile.am
 endif
 include fips/Makefile.am
 
+if HAVE_OPENSSL_SM3
+sm3_mb_ossl_unit_tests = $(sm3_mb_ossl_unit_tests_all)
+sm3_mb_ossl_perf_tests = $(sm3_mb_ossl_perf_tests_all)
+endif
+
 # LIB version info not necessarily the same as package version
 LIBISAL_CURRENT=2
 LIBISAL_REVISION=26
