@@ -34,6 +34,13 @@ And use check format script before submitting.
 
     ./tools/check_format.sh
 
+With a CMake build directory, the same checks are available as build targets:
+
+    make style      # check code style
+    make style-fix  # fix code style issues
+
+C code is checked with clang-format 18 in CI, so use the same version locally.
+
 [mailing list]:https://lists.01.org/mailman/listinfo/isal
 [license]:LICENSE
 [signed-off-by language]:https://01.org/community/signed-process

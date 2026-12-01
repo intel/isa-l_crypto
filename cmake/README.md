@@ -83,6 +83,22 @@ This will install:
 - CMake package files to `${CMAKE_INSTALL_PREFIX}/lib/cmake/ISALCrypto`
 - pkg-config file to `${CMAKE_INSTALL_PREFIX}/lib/pkgconfig`
 
+### Code Style
+
+```bash
+make style      # check code style, same checks as CI (tools/check_format.sh)
+make style-fix  # fix code style issues in place (tools/format.sh)
+```
+
+CI checks C code with clang-format 18 and other versions format code
+differently, so these targets are only available when clang-format 18 is
+found. CMake looks for `clang-format-18` first, then `clang-format` if it is
+version 18. To use a different binary, pass its name or path, e.g.
+`-DCLANG_FORMAT=clang-format-18` or `-DCLANG_FORMAT=/path/to/clang-format`.
+CMake reports why the targets are not available, e.g. when the given
+binary is not found or is not version 18. `make style` also checks that
+the last commit has a `Signed-off-by:` line.
+
 ## Using ISA-L Crypto in Your Project
 
 ### With CMake
@@ -114,6 +130,7 @@ The CMake build system is organized into modules, each defined in `cmake/*.cmake
 - `aes.cmake` - AES encryption/decryption (GCM, CBC, XTS)
 - `fips.cmake` - FIPS self-tests
 - `misc.cmake` - Miscellaneous utilities
+- `style.cmake` - `style` and `style-fix` code style targets
 
 ## Architecture Support
 

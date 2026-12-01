@@ -466,6 +466,9 @@ add_custom_target(
     uninstall COMMAND ${CMAKE_COMMAND} -P
                       ${CMAKE_CURRENT_BINARY_DIR}/uninstall.cmake)
 
+# add style and style-fix targets
+include(cmake/style.cmake)
+
 # Enable testing if BUILD_TESTS is ON
 if(BUILD_TESTS)
     enable_testing()

@@ -6,7 +6,7 @@ verbose=0
 clang_format_min_version=18
 
 function clang_format_version() {
-    version_str=$($clang_format --version)
+    version_str=$("$clang_format" --version)
     regex="[0-9]+"
     if [[ $version_str =~ $regex ]]; then
         major_version="${BASH_REMATCH[0]}"
@@ -44,9 +44,9 @@ if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     echo "Checking C files for coding style (clang-format v$(clang_format_version))..."
     for f in `git ls-files '*.[c|h]'`; do
 	[ "$verbose" -gt 0 ] && echo "checking style on $f"
-	if ! $clang_format -style=file --dry-run --Werror "$f" >/dev/null 2>&1; then
+	if ! "$clang_format" -style=file --dry-run --Werror "$f" >/dev/null 2>&1; then
 	    echo "  File found with formatting issues: $f"
-	    [ "$verbose" -gt 0 ] && $clang_format -style=file --dry-run "$f"
+	    [ "$verbose" -gt 0 ] && "$clang_format" -style=file --dry-run "$f"
 	    rc=1
 	fi
     done

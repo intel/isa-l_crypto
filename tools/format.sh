@@ -4,7 +4,7 @@ verbose=0
 clang_format_min_version=18
 
 function clang_format_version() {
-    version_str=$($clang_format --version)
+    version_str=$("$clang_format" --version)
     regex="[0-9]+"
     if [[ $version_str =~ $regex ]]; then
         major_version="${BASH_REMATCH[0]}"
@@ -36,7 +36,7 @@ if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     echo "Formatting files using clang-format v$(clang_format_version)..."
     for f in `git ls-files '*.[c|h]'`; do
         [ "$verbose" -gt 0 ] && echo "formatting $f"
-        $clang_format -style=file -i "$f" &
+        "$clang_format" -style=file -i "$f" &
     done
 else
     echo "clang-format version ${clang_format_min_version}+ is required!"
@@ -44,3 +44,12 @@ fi
 
 # wait for background processes to finish
 wait
+
+echo "Fixing trailing whitespace and dos line endings..."
+for f in $(git ls-files -- ':(exclude)intel-ipsec-mb*'); do
+    # only rewrite files that need it, to keep timestamps of clean files intact
+    if grep -q '[[:space:]]$' "$f" || grep -q $'\r' "$f"; then
+        [ "$verbose" -gt 0 ] && echo "fixing whitespace on $f"
+        sed -i -e 's/[[:space:]]*$//' -e 's/\r//g' "$f"
+    fi
+done
