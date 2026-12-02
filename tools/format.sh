@@ -32,14 +32,24 @@ while [ -n "$*" ]; do
     esac
 done
 
+# NUL-delimited file lists handle any file name. The list is written to a
+# file, rather than piped, so that a git ls-files failure is not missed.
+file_list=$(mktemp)
+trap 'rm -f "$file_list"' EXIT
+list_files() {
+    git ls-files -z "$@" > "$file_list" || exit 1
+}
+
 bash "$(dirname "${BASH_SOURCE[0]}")/special-chars.sh" --fix || exit 1
 
 if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     echo "Formatting files using clang-format v$(clang_format_version)..."
-    for f in `git ls-files '*.[c|h]'`; do
+    list_files -- '*.[c|h]'
+    while IFS= read -r -d '' f; do
+        [ -f "$f" ] && [ ! -L "$f" ] || continue
         [ "$verbose" -gt 0 ] && echo "formatting $f"
-        "$clang_format" -style=file -i "$f" &
-    done
+        "$clang_format" -style=file -i -- "$f" &
+    done < "$file_list"
 else
     echo "clang-format version ${clang_format_min_version}+ is required!"
 fi
@@ -48,12 +58,14 @@ fi
 wait
 
 echo "Fixing trailing whitespace and dos line endings..."
-for f in $(git ls-files -- ':(exclude)intel-ipsec-mb*'); do
+list_files -- ':(exclude)intel-ipsec-mb*'
+while IFS= read -r -d '' f; do
+    [ -f "$f" ] && [ ! -L "$f" ] || continue
     # only rewrite files that need it, to keep timestamps of clean files intact
-    if grep -q '[[:space:]]$' "$f" || grep -q $'\r' "$f"; then
+    if grep -q -- '[[:space:]]$' "$f" || grep -q -- $'\r' "$f"; then
         [ "$verbose" -gt 0 ] && echo "fixing whitespace on $f"
         # perl, as sed -i and \r differ between GNU and BSD (macOS) sed;
         # [^\S\n] is any whitespace except the line's newline
         perl -pi -e 's/[^\S\n]+$//; s/\r//g' -- "$f"
     fi
-done
+done < "$file_list"

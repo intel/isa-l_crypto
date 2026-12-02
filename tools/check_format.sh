@@ -34,6 +34,26 @@ while [ -n "$*" ]; do
     esac
 done
 
+# NUL-delimited file lists handle any file name. The list is written to a
+# file, rather than piped, so that a git ls-files failure is not missed.
+file_list=$(mktemp)
+trap 'rm -f "$file_list"' EXIT
+list_files() {
+    git ls-files -z "$@" > "$file_list" || exit 1
+}
+
+# file_has <pattern> <file>: succeeds if <file> has a line matching <pattern>.
+# A read error fails the check, so that the file is not treated as clean.
+function file_has() {
+    local status=0
+    grep -q -- "$1" "$2" || status=$?
+    if [ "$status" -gt 1 ]; then
+	echo "  File cannot be read: $2"
+	rc=1
+    fi
+    [ "$status" -eq 0 ]
+}
+
 echo "Checking format of files in the git index at $PWD"
 if ! git rev-parse --is-inside-work-tree >& /dev/null; then
     echo "Not in a git repo: Fail"
@@ -42,14 +62,16 @@ fi
 
 if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     echo "Checking C files for coding style (clang-format v$(clang_format_version))..."
-    for f in `git ls-files '*.[c|h]'`; do
+    list_files -- '*.[c|h]'
+    while IFS= read -r -d '' f; do
+	[ -f "$f" ] && [ ! -L "$f" ] || continue
 	[ "$verbose" -gt 0 ] && echo "checking style on $f"
-	if ! "$clang_format" -style=file --dry-run --Werror "$f" >/dev/null 2>&1; then
+	if ! "$clang_format" -style=file --dry-run --Werror -- "$f" >/dev/null 2>&1; then
 	    echo "  File found with formatting issues: $f"
-	    [ "$verbose" -gt 0 ] && "$clang_format" -style=file --dry-run "$f"
+	    [ "$verbose" -gt 0 ] && "$clang_format" -style=file --dry-run -- "$f"
 	    rc=1
 	fi
-    done
+    done < "$file_list"
     [ "$rc" -gt 0 ] && echo "  Run ./tools/format.sh to fix formatting issues"
 else
     echo "You do not have clang-format version ${clang_format_min_version}+" \
@@ -63,38 +85,44 @@ fi
 
 if hash grep; then
     echo "Checking for dos and whitespace violations..."
-    for f in $(git ls-files -- ':(exclude)intel-ipsec-mb*'); do
+    list_files -- ':(exclude)intel-ipsec-mb*'
+    while IFS= read -r -d '' f; do
+	[ -f "$f" ] && [ ! -L "$f" ] || continue
 	[ "$verbose" -gt 0 ] && echo "checking whitespace on $f"
-	if grep -q '[[:space:]]$' $f ; then
+	if file_has '[[:space:]]$' "$f"; then
 	    echo "  File found with trailing whitespace: $f"
 	    rc=1
 	fi
-	if grep -q $'\r' $f ; then
+	if file_has $'\r' "$f"; then
 	    echo "  File found with dos formatting: $f"
 	    rc=1
 	fi
-    done
+    done < "$file_list"
 fi
 
 echo "Checking source files for permissions..."
-while read -r perm _res0 _res1 f; do
-    [ -z "$f" ] && continue
+list_files -s -- ':(exclude)*.sh' ':(exclude)intel-ipsec-mb*'
+while IFS= read -r -d '' entry; do
+    perm=${entry%% *}
+    f=${entry#*$'\t'}
     [ "$verbose" -gt 0 ] && echo "checking permissions on $f"
     if [ "$perm" -ne 100644 ]; then
 	echo "  File found with permissions issue ($perm): $f"
 	rc=1
     fi
-done <<< $(git ls-files -s -- ':(exclude)*.sh' ':(exclude)intel-ipsec-mb*')
+done < "$file_list"
 
 echo "Checking script files for permissions..."
-while read -r perm _res0 _res1 f; do
-    [ -z "$f" ] && continue
+list_files -s -- '*.sh'
+while IFS= read -r -d '' entry; do
+    perm=${entry%% *}
+    f=${entry#*$'\t'}
     [ "$verbose" -gt 0 ] && echo "checking permissions on $f"
     if [ "$perm" -ne 100755 ]; then
 	echo "  Script found with permissions issue ($perm): $f"
 	rc=1
     fi
-done <<< $(git ls-files -s '*.sh')
+done < "$file_list"
 
 
 echo "Checking for signoff in commit message..."
