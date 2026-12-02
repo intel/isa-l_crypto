@@ -52,6 +52,8 @@ for f in $(git ls-files -- ':(exclude)intel-ipsec-mb*'); do
     # only rewrite files that need it, to keep timestamps of clean files intact
     if grep -q '[[:space:]]$' "$f" || grep -q $'\r' "$f"; then
         [ "$verbose" -gt 0 ] && echo "fixing whitespace on $f"
-        sed -i -e 's/[[:space:]]*$//' -e 's/\r//g' "$f"
+        # perl, as sed -i and \r differ between GNU and BSD (macOS) sed;
+        # [^\S\n] is any whitespace except the line's newline
+        perl -pi -e 's/[^\S\n]+$//; s/\r//g' -- "$f"
     fi
 done

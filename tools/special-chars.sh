@@ -25,11 +25,14 @@ labels=(
     'Left single quote (U+2018)' 'Right single quote (U+2019)' 'Ellipsis (U+2026)'
 )
 
+# perl is used for in-place edits, as sed -i differs between GNU and BSD
+# (macOS) sed. perl works on bytes here, which matches the UTF-8 sequences
+# above; \Q...\E makes them literal patterns.
 patterns=()
-substitutions=()
+substitutions=""
 for index in "${!characters[@]}"; do
     patterns+=(-e "${characters[index]}")
-    substitutions+=(-e "s/${characters[index]}/${replacements[index]}/g")
+    substitutions+="s/\Q${characters[index]}\E/${replacements[index]}/g;"
 done
 
 # list files up front, so that set -e catches a git ls-files failure
@@ -54,7 +57,12 @@ while IFS= read -r -d '' file; do
     fi
 
     if [[ $mode == --fix ]]; then
-        sed -i "${substitutions[@]}" -- "$file"
+        # FATAL: perl only warns, and exits 0, when it cannot edit a file
+        if ! perl -Mwarnings=FATAL,inplace -pi -e "$substitutions" -- "$file"; then
+            printf 'ERROR: %s: cannot be fixed\n' "$file"
+            rc=1
+            continue
+        fi
         printf 'FIXED: %s\n' "$file"
     else
         for index in "${!characters[@]}"; do
