@@ -31,6 +31,11 @@ while [ -n "$*" ]; do
             echo format.sh [-h -v]
             exit 0
             ;;
+        * )
+            echo "format.sh: unknown option: $1" >&2
+            echo format.sh [-h -v] >&2
+            exit 1
+            ;;
     esac
 done
 
