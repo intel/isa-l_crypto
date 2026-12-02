@@ -2,6 +2,8 @@
 
 verbose=0
 clang_format_min_version=18
+# set to 1 when a fix cannot be applied, so that the script exits with failure
+rc=0
 
 function clang_format_version() {
     version_str=$("$clang_format" --version)
@@ -40,32 +42,56 @@ list_files() {
     git ls-files -z "$@" > "$file_list" || exit 1
 }
 
-bash "$(dirname "${BASH_SOURCE[0]}")/special-chars.sh" --fix || exit 1
+bash "$(dirname "${BASH_SOURCE[0]}")/special-chars.sh" --fix || rc=1
 
 if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     echo "Formatting files using clang-format v$(clang_format_version)..."
     list_files -- '*.[c|h]'
+    pids=()
     while IFS= read -r -d '' f; do
         [ -f "$f" ] && [ ! -L "$f" ] || continue
         [ "$verbose" -gt 0 ] && echo "formatting $f"
         "$clang_format" -style=file -i -- "$f" &
+        pids+=($!)
     done < "$file_list"
+    # wait for each background process, as a plain wait always returns 0
+    clang_format_rc=0
+    for pid in "${pids[@]}"; do
+        wait "$pid" || clang_format_rc=1
+    done
+    if [ "$clang_format_rc" -gt 0 ]; then
+        echo "  clang-format failed on some files"
+        rc=1
+    fi
 else
     echo "clang-format version ${clang_format_min_version}+ is required!"
+    rc=1
 fi
-
-# wait for background processes to finish
-wait
 
 echo "Fixing trailing whitespace and dos line endings..."
 list_files -- ':(exclude)intel-ipsec-mb*'
 while IFS= read -r -d '' f; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
-    # only rewrite files that need it, to keep timestamps of clean files intact
-    if grep -q -- '[[:space:]]$' "$f" || grep -q -- $'\r' "$f"; then
-        [ "$verbose" -gt 0 ] && echo "fixing whitespace on $f"
-        # perl, as sed -i and \r differ between GNU and BSD (macOS) sed;
-        # [^\S\n] is any whitespace except the line's newline
-        perl -pi -e 's/[^\S\n]+$//; s/\r//g' -- "$f"
+    # only rewrite files that need it, to keep timestamps of clean files intact;
+    # grep exits 1 for no match and 2 for errors, such as an unreadable file
+    status=0
+    grep -q -e '[[:space:]]$' -e $'\r' -- "$f" || status=$?
+    if [ "$status" -eq 1 ]; then
+        continue
+    elif [ "$status" -ne 0 ]; then
+        echo "  File cannot be read: $f"
+        rc=1
+        continue
+    fi
+    [ "$verbose" -gt 0 ] && echo "fixing whitespace on $f"
+    # perl, as sed -i and \r differ between GNU and BSD (macOS) sed;
+    # [^\S\n] is any whitespace except the line's newline;
+    # FATAL: perl only warns, and exits 0, when it cannot edit a file
+    if ! perl -Mwarnings=FATAL,inplace -pi -e 's/[^\S\n]+$//; s/\r//g' -- "$f"; then
+        echo "  File cannot be fixed: $f"
+        rc=1
     fi
 done < "$file_list"
+
+[ "$rc" -gt 0 ] && echo "Format fix failed"
+exit $rc
