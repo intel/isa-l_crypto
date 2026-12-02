@@ -58,6 +58,14 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64")
     enable_language(ASM)
 endif()
 
+# Windows: raise the object file path limit (default 250). Object files of
+# tests built from the top directory are named after their full source path
+# (e.g. <target>.dir/mh_sha1_murmur3_x64_128/mh_sha1_murmur3_x64_128_update_test.c.obj),
+# so deep build directories, such as CI workspaces, exceed the default limit.
+if(WIN32)
+    set(CMAKE_OBJECT_PATH_MAX 512)
+endif()
+
 # Set default build type
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
