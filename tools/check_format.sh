@@ -48,10 +48,11 @@ list_files() {
 }
 
 # file_has <pattern> <file>: succeeds if <file> has a line matching <pattern>.
+# Binary files are skipped (-I), as tools/format.sh does not modify them.
 # A read error fails the check, so that the file is not treated as clean.
 function file_has() {
     local status=0
-    grep -q -- "$1" "$2" || status=$?
+    grep -Iq -- "$1" "$2" || status=$?
     if [ "$status" -gt 1 ]; then
 	echo "  File cannot be read: $2"
 	rc=1

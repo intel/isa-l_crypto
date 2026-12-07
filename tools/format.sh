@@ -80,9 +80,10 @@ list_files -- ':(exclude)intel-ipsec-mb*'
 while IFS= read -r -d '' f; do
     [ -f "$f" ] && [ ! -L "$f" ] || continue
     # only rewrite files that need it, to keep timestamps of clean files intact;
+    # -I: binary files are not text, so are not checked nor modified;
     # grep exits 1 for no match and 2 for errors, such as an unreadable file
     status=0
-    grep -q -e '[[:space:]]$' -e $'\r' -- "$f" || status=$?
+    grep -Iq -e '[[:space:]]$' -e $'\r' -- "$f" || status=$?
     if [ "$status" -eq 1 ]; then
         continue
     elif [ "$status" -ne 0 ]; then
