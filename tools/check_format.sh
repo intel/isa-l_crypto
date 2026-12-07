@@ -65,8 +65,10 @@ if ! git rev-parse --is-inside-work-tree >& /dev/null; then
     exit 1
 fi
 
-if [ $(clang_format_version) -ge $clang_format_min_version ]; then
-    echo "Checking C files for coding style (clang-format v$(clang_format_version))..."
+# empty when clang-format cannot be run
+clang_format_major=$(clang_format_version)
+if [ -n "$clang_format_major" ] && [ "$clang_format_major" -ge $clang_format_min_version ]; then
+    echo "Checking C files for coding style (clang-format v$clang_format_major)..."
     list_files -- '*.[c|h]'
     while IFS= read -r -d '' f; do
 	[ -f "$f" ] && [ ! -L "$f" ] || continue
@@ -80,7 +82,8 @@ if [ $(clang_format_version) -ge $clang_format_min_version ]; then
     [ "$rc" -gt 0 ] && echo "  Run ./tools/format.sh to fix formatting issues"
 else
     echo "You do not have clang-format version ${clang_format_min_version}+" \
-	"installed so your code style is not being checked!"
+	"installed so your code style cannot be checked!"
+    rc=1
 fi
 
 if ! bash "$(dirname "${BASH_SOURCE[0]}")/special-chars.sh" --check; then

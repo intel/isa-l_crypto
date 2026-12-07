@@ -49,8 +49,10 @@ list_files() {
 
 bash "$(dirname "${BASH_SOURCE[0]}")/special-chars.sh" --fix || rc=1
 
-if [ $(clang_format_version) -ge $clang_format_min_version ]; then
-    echo "Formatting files using clang-format v$(clang_format_version)..."
+# empty when clang-format cannot be run
+clang_format_major=$(clang_format_version)
+if [ -n "$clang_format_major" ] && [ "$clang_format_major" -ge $clang_format_min_version ]; then
+    echo "Formatting files using clang-format v$clang_format_major..."
     list_files -- '*.[c|h]'
     pids=()
     while IFS= read -r -d '' f; do
