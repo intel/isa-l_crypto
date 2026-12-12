@@ -153,6 +153,47 @@ elseif(CPU_RISCV64)
         message(STATUS "RISC-V Vector Extension (RVV): not supported")
     endif()
     add_compile_definitions(HAVE_RVV=${HAVE_RVV})
+
+    # vrol is provided by Zvbb and by its subset Zvkb. The md5_mb Zvbb kernel
+    # variant is only built when the assembler understands the instruction
+    # (matching the autotools build); at run time the manager probes the CPU
+    # and falls back to the generic RVV kernel when the core lacks it.
+    set(HAVE_ZVBB 0)
+    if(ISAL_COMPILER_SUPPORTS_RVV)
+        # Compile-only probe, matching AC_COMPILE_IFELSE in configure.ac:
+        # ".option arch, +zvbb" records the extension in the object's
+        # .riscv.attributes, and linking a full executable against crt
+        # objects built without Zvbb can fail even when the assembler
+        # itself supports vrol. Building a static library skips the link
+        # step, so only assembly support is tested.
+        if(DEFINED CMAKE_TRY_COMPILE_TARGET_TYPE)
+            set(ZVBB_TARGET_TYPE_SAVED "${CMAKE_TRY_COMPILE_TARGET_TYPE}")
+        endif()
+        set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+        check_c_source_compiles(
+            [[
+            int main(void) {
+                __asm__ volatile(".option push; .option arch, +v; .option arch, +zvbb; vsetvli zero, zero, e32, m1, ta, ma; vrol.vx v0, v0, t0; .option pop");
+                return 0;
+            }
+            ]]
+            ISAL_ASSEMBLER_SUPPORTS_ZVBB
+        )
+        if(DEFINED ZVBB_TARGET_TYPE_SAVED)
+            set(CMAKE_TRY_COMPILE_TARGET_TYPE "${ZVBB_TARGET_TYPE_SAVED}")
+            unset(ZVBB_TARGET_TYPE_SAVED)
+        else()
+            unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
+        endif()
+        if(ISAL_ASSEMBLER_SUPPORTS_ZVBB)
+            set(HAVE_ZVBB 1)
+            message(STATUS "RISC-V Zvbb/Zvkb vector rotate (vrol): supported")
+        else()
+            message(STATUS "RISC-V Zvbb/Zvkb vector rotate (vrol): not supported")
+        endif()
+    endif()
+    add_compile_definitions(HAVE_ZVBB=${HAVE_ZVBB})
+
     set(CMAKE_ASM_FLAGS "${CMAKE_C_FLAGS} -D__ASSEMBLY__")
 
 elseif(CPU_AARCH64)

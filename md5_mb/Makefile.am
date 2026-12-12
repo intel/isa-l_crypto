@@ -68,7 +68,12 @@ lsrc_aarch64 += md5_mb/md5_ctx_base.c \
 		md5_mb/aarch64/md5_mb_multibinary.S
 
 lsrc_riscv64 += md5_mb/md5_ctx_base.c \
-		     md5_mb/md5_ctx_base_aliases.c
+		md5_mb/riscv64/md5_ctx_riscv64_rvv.c \
+		md5_mb/riscv64/md5_mb_mgr_riscv64_rvv.c \
+		md5_mb/riscv64/md5_mb_rvv_x32.S \
+		md5_mb/riscv64/md5_mb_rvv_x32_zvbb.S \
+		md5_mb/riscv64/md5_mb_riscv64_dispatcher.c \
+		md5_mb/riscv64/md5_mb_multibinary.S
 
 lsrc_base_aliases += md5_mb/md5_ctx_base.c \
 		     md5_mb/md5_ctx_base_aliases.c
