@@ -34,6 +34,7 @@ AM_CONDITIONAL([CPU_X86_64], [test "$CPU" = "x86_64"])
 AM_CONDITIONAL([CPU_AARCH64], [test "$CPU" = "aarch64"])
 AM_CONDITIONAL([CPU_RISCV64], [test "$CPU" = "riscv64"])
 AM_CONDITIONAL([HAVE_RVV], [false])
+AM_CONDITIONAL([HAVE_ZVBB], [false])
 AM_CONDITIONAL([CPU_UNDEFINED], [test "x$CPU" = "x"])
 AM_CONDITIONAL([SAFE_PARAM], [test x"$SAFE_PARAM" = x"yes"])
 
@@ -72,6 +73,28 @@ case "${CPU}" in
 			AM_CONDITIONAL([HAVE_RVV], [false]) rvv=no]
 		)
 		AC_MSG_RESULT([$rvv])
+
+		if test "x$rvv" = "xyes"; then
+			dnl vrol is provided by Zvbb and by its subset Zvkb
+			AC_MSG_CHECKING([whether assembler supports Zvbb/Zvkb vector rotate])
+			AC_COMPILE_IFELSE(
+				[AC_LANG_PROGRAM([], [
+					__asm__ volatile(
+						".option push\n"
+						".option arch, +v\n"
+						".option arch, +zvbb\n"
+						"vsetvli zero, zero, e32, m1, ta, ma\n"
+						"vrol.vx v0, v0, t0\n"
+						".option pop\n"
+					);
+				])],
+				[AC_DEFINE([HAVE_ZVBB], [1], [Enable Zvbb/Zvkb instructions])
+				AM_CONDITIONAL([HAVE_ZVBB], [true]) zvbb_asm=yes],
+				[AC_DEFINE([HAVE_ZVBB], [0], [Disable Zvbb/Zvkb instructions])
+				zvbb_asm=no]
+			)
+			AC_MSG_RESULT([$zvbb_asm])
+		fi
 		is_x86=no
 		;;
 
