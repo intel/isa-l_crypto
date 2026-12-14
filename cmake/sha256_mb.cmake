@@ -78,7 +78,15 @@ set(SHA256_MB_AARCH64_SOURCES
 
 set(SHA256_MB_RISCV64_SOURCES
     sha256_mb/sha256_ctx_base.c
-    sha256_mb/sha256_ctx_base_aliases.c
+    sha256_mb/riscv64/sha256_ctx_riscv64_rvv.c
+    sha256_mb/riscv64/sha256_mb_mgr_riscv64_rvv.c
+    sha256_mb/riscv64/sha256_mb_rvv_x8.c
+    sha256_mb/riscv64/sha256_mb_x1_vsha2.S
+    sha256_mb/riscv64/sha256_mb_x2_vsha2.S
+    sha256_mb/riscv64/sha256_mb_x3_vsha2.S
+    sha256_mb/riscv64/sha256_mb_x4_vsha2.S
+    sha256_mb/riscv64/sha256_mb_riscv64_dispatcher.c
+    sha256_mb/riscv64/sha256_mb_multibinary.S
 )
 
 set(SHA256_MB_BASE_ALIASES_SOURCES
