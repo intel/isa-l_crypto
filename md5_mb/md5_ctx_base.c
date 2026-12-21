@@ -246,7 +246,9 @@ md5_single(const void *data, uint32_t digest[4])
 
         uint32_t a, b, c, d;
         uint32_t f;
-        uint32_t *w = (uint32_t *) data;
+        uint32_t w[16];
+
+        memcpy(w, data, sizeof(w));
 
         a = digest[0];
         b = digest[1];

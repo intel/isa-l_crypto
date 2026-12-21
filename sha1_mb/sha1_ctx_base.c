@@ -257,7 +257,9 @@ sha1_single(const void *data, uint32_t digest[])
 {
         uint32_t a, b, c, d, e;
         uint32_t w[16] = { 0 };
-        uint32_t *ww = (uint32_t *) data;
+        uint32_t ww[16];
+
+        memcpy(ww, data, sizeof(ww));
 
         a = digest[0];
         b = digest[1];
