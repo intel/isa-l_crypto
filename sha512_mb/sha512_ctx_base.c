@@ -250,7 +250,9 @@ sha512_single(const void *data, uint64_t digest[])
         /* Check these are all uint64_t */
         uint64_t a, b, c, d, e, f, g, h, t1, t2;
         uint64_t w[16];
-        uint64_t *ww = (uint64_t *) data;
+        uint64_t ww[16];
+
+        memcpy(ww, data, sizeof(ww));
 
         a = digest[0];
         b = digest[1];
