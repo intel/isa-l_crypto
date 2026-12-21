@@ -29,6 +29,7 @@
 
 #include "mh_sha1_murmur3_x64_128_internal.h"
 #include <stdlib.h> // for NULL
+#include <string.h>
 
 /* murmur3_x64_128 constants */
 // Shift bits of circle rotate
@@ -73,19 +74,22 @@ _murmur3_x64_128_block(const uint8_t *input_data, uint32_t num_blocks,
                        uint32_t digests[ISAL_MURMUR3_x64_128_DIGEST_WORDS])
 {
         uint64_t data1, data2;
-        uint64_t *input_qword = (uint64_t *) input_data;
-        uint64_t *hash = (uint64_t *) digests;
+        uint64_t hash[2];
         uint32_t i = 0;
 
+        memcpy(hash, digests, sizeof(hash));
+
         while (i < num_blocks) {
-                data1 = input_qword[i * 2];
-                data2 = input_qword[i * 2 + 1];
+                memcpy(&data1, input_data + (size_t) i * 16, sizeof(data1));
+                memcpy(&data2, input_data + (size_t) i * 16 + sizeof(data1), sizeof(data2));
                 data1 = blockmix64(data1, MUR_CON1, MUR_CON2, MUR_SH1);
                 data2 = blockmix64(data2, MUR_CON2, MUR_CON1, MUR_SH2);
                 hash[0] = hashmix64(hash[0], hash[1], data1, MUR_ADD1, MUR_SH3);
                 hash[1] = hashmix64(hash[1], hash[0], data2, MUR_ADD2, MUR_SH4);
                 i++;
         }
+
+        memcpy(digests, hash, sizeof(hash));
 
         return;
 }
@@ -95,7 +99,7 @@ _murmur3_x64_128_tail(const uint8_t *tail_buffer, uint32_t total_len,
                       uint32_t digests[ISAL_MURMUR3_x64_128_DIGEST_WORDS])
 {
         uint64_t data1, data2;
-        uint64_t *hash = (uint64_t *) digests;
+        uint64_t hash[2];
         uint64_t tail_len = total_len % 16;
         uint8_t *tail = (uint8_t *) tail_buffer;
 
@@ -103,6 +107,8 @@ _murmur3_x64_128_tail(const uint8_t *tail_buffer, uint32_t total_len,
                 uint64_t hash[2];
                 uint8_t hashB[16];
         } hashU;
+
+        memcpy(hash, digests, sizeof(hash));
 
         // tail
         hashU.hash[0] = hashU.hash[1] = 0;
@@ -136,6 +142,8 @@ _murmur3_x64_128_tail(const uint8_t *tail_buffer, uint32_t total_len,
 
         hash[0] += hash[1];
         hash[1] += hash[0];
+
+        memcpy(digests, hash, sizeof(hash));
 
         return;
 }

@@ -34,7 +34,7 @@
 int
 _mh_sha1_murmur3_x64_128_init(struct isal_mh_sha1_murmur3_x64_128_ctx *ctx, uint64_t murmur_seed)
 {
-        uint64_t *murmur3_x64_128_hash;
+        const uint64_t murmur_init[2] = { murmur_seed, murmur_seed };
         uint32_t(*mh_sha1_segs_digests)[ISAL_HASH_SEGS];
         uint32_t i;
 
@@ -52,9 +52,7 @@ _mh_sha1_murmur3_x64_128_init(struct isal_mh_sha1_murmur3_x64_128_ctx *ctx, uint
                 mh_sha1_segs_digests[4][i] = MH_SHA1_H4;
         }
 
-        murmur3_x64_128_hash = (uint64_t *) ctx->murmur3_x64_128_digest;
-        murmur3_x64_128_hash[0] = murmur_seed;
-        murmur3_x64_128_hash[1] = murmur_seed;
+        memcpy(ctx->murmur3_x64_128_digest, murmur_init, sizeof(murmur_init));
 
         return ISAL_MH_SHA1_MURMUR3_CTX_ERROR_NONE;
 }
