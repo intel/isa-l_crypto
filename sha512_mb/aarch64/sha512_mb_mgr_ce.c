@@ -70,7 +70,7 @@ sha512_mb_mgr_init_ce(ISAL_SHA512_MB_JOB_MGR *state)
                 state->ldata[i].job_in_lane = 0;
         }
 
-        // lanes > SHA1_MB_CE_MAX_LANES is invalid lane
+        // lanes > SHA512_MB_CE_MAX_LANES is invalid lane
         for (i = SHA512_MB_CE_MAX_LANES; i < ISAL_SHA512_MAX_LANES; i++) {
                 state->lens[i] = 0xf;
                 state->ldata[i].job_in_lane = 0;
