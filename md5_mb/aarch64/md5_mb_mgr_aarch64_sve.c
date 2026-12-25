@@ -99,11 +99,11 @@ md5_mb_mgr_do_jobs(ISAL_MD5_MB_JOB_MGR *state)
         len &= ~0xff;
         blocks = len >> 8;
 
-        // current SVE implementation leverage double pipeline in parallel
-        // based on current V1 micro-architecture test, it is found SVE
-        // do not perform well (that is, better than neon) if the number
+        // current SVE implementation leverages double pipeline in parallel
+        // based on current V1 micro-architecture test, it is found that SVE
+        // does not perform well (that is, better than neon) if the number of
         // lanes is less than single vector capacity minus 2
-        // Things might change for future micro-architecture
+        // Things might change for future micro-architectures
         if (lanes >= 4 && lanes >= maxjobs / 2 - 2) {
                 md5_mb_sve(blocks, lanes, job_vecs);
         } else {

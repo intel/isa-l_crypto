@@ -77,7 +77,7 @@ sha256_mb_mgr_init_ce(ISAL_SHA256_MB_JOB_MGR *state)
                 state->ldata[i].job_in_lane = 0;
         }
 
-        // lanes > SHA1_MB_CE_MAX_LANES is invalid lane
+        // lanes > SHA256_MB_CE_MAX_LANES is invalid lane
         for (i = SHA256_MB_CE_MAX_LANES; i < ISAL_SHA256_MAX_LANES; i++) {
                 state->lens[i] = 0xf;
                 state->ldata[i].job_in_lane = 0;
